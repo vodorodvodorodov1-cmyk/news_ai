@@ -1,0 +1,26 @@
+# Telegram bot
+aiogram==3.13.1
+
+# HTTP / async
+aiohttp>=3.9.0
+
+# RSS parsing
+feedparser>=6.0.11
+beautifulsoup4>=4.12.3
+lxml>=5.2.0              # быстрый HTML-парсер для BeautifulSoup
+
+# Embeddings
+sentence-transformers>=3.0.0
+torch>=2.2.0             # CPU-версия; для GPU замените на torch+cu121
+
+# Vector DB
+chromadb>=0.5.0
+
+# SQLite async driver
+aiosqlite>=0.20.0
+
+# Config / env
+pydantic-settings>=2.3.0
+
+# Scheduler
+APScheduler>=3.10.4
