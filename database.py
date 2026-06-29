@@ -1,9 +1,4 @@
-"""
-Слой доступа к данным — SQLite через aiosqlite.
 
-Таблица `articles` хранит метаданные новостей.
-Дублирование определяется по полю `url` (UNIQUE-индекс).
-"""
 from __future__ import annotations
 
 import logging
@@ -19,11 +14,6 @@ logger = logging.getLogger(__name__)
 
 DB_PATH = settings.SQLITE_PATH
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Модель данных
-# ─────────────────────────────────────────────────────────────────────────────
-
 @dataclass
 class Article:
     """Одна новостная статья."""
@@ -33,11 +23,6 @@ class Article:
     published_at: datetime
     source: str = ""
     db_id: Optional[int] = None
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Схема
-# ─────────────────────────────────────────────────────────────────────────────
 
 _CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS articles (
@@ -64,11 +49,6 @@ async def init_db() -> None:
         await db.commit()
     logger.info("SQLite готов: %s", DB_PATH)
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# CRUD
-# ─────────────────────────────────────────────────────────────────────────────
-
 async def url_exists(url: str) -> bool:
     """Проверяет, есть ли статья с таким URL в базе."""
     async with aiosqlite.connect(DB_PATH) as db:
@@ -80,17 +60,9 @@ async def url_exists(url: str) -> bool:
 
 
 async def insert_article(article: Article) -> Optional[int]:
-    """
-    Вставляет статью в БД.
-    Возвращает row-id при успехе, None если дубликат.
-    """
     try:
         async with aiosqlite.connect(DB_PATH) as db:
             cursor = await db.execute(
-                """
-                INSERT INTO articles (title, description, url, published_at, source)
-                VALUES (?, ?, ?, ?, ?)
-                """,
                 (
                     article.title,
                     article.description,
@@ -107,7 +79,6 @@ async def insert_article(article: Article) -> Optional[int]:
 
 
 async def get_articles_by_ids(ids: List[int]) -> List[Article]:
-    """Возвращает статьи по списку db_id, сохраняя порядок."""
     if not ids:
         return []
     placeholders = ",".join("?" * len(ids))
@@ -118,7 +89,6 @@ async def get_articles_by_ids(ids: List[int]) -> List[Article]:
         ) as cursor:
             rows = await cursor.fetchall()
 
-    # Восстанавливаем порядок из списка ids
     by_id = {
         row["id"]: Article(
             title=row["title"],
@@ -134,7 +104,6 @@ async def get_articles_by_ids(ids: List[int]) -> List[Article]:
 
 
 async def get_total_count() -> int:
-    """Возвращает общее количество статей в БД."""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute("SELECT COUNT(*) FROM articles") as cursor:
             row = await cursor.fetchone()

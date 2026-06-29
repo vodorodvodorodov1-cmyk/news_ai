@@ -1,9 +1,4 @@
-"""
-Модуль парсинга RSS-лент.
 
-Использует feedparser для разбора RSS/Atom и BeautifulSoup4
-для очистки HTML-тегов из описаний.
-"""
 from __future__ import annotations
 
 import asyncio
@@ -20,11 +15,6 @@ from database import Article
 
 logger = logging.getLogger(__name__)
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Вспомогательные функции
-# ─────────────────────────────────────────────────────────────────────────────
-
 def _strip_html(raw: str) -> str:
     """Удаляет HTML-теги и нормализует пробелы."""
     if not raw:
@@ -35,10 +25,6 @@ def _strip_html(raw: str) -> str:
 
 
 def _parse_date(entry: feedparser.FeedParserDict) -> datetime:
-    """
-    Пробует извлечь дату публикации из разных полей записи feedparser.
-    Возвращает текущее время UTC, если дата не распознана.
-    """
     # published_parsed — кортеж time.struct_time уже в UTC
     if hasattr(entry, "published_parsed") and entry.published_parsed:
         try:
@@ -64,7 +50,6 @@ def _parse_date(entry: feedparser.FeedParserDict) -> datetime:
 
 
 def _source_name(feed_url: str, feed: feedparser.FeedParserDict) -> str:
-    """Определяет читаемое название источника."""
     title = getattr(feed.feed, "title", "")
     if title:
         return _strip_html(title)
@@ -72,21 +57,12 @@ def _source_name(feed_url: str, feed: feedparser.FeedParserDict) -> str:
     match = re.search(r"https?://(?:www\.)?([^/]+)", feed_url)
     return match.group(1) if match else feed_url
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Основной класс
-# ─────────────────────────────────────────────────────────────────────────────
-
 class NewsParser:
-    """Асинхронный парсер RSS-лент."""
 
     def __init__(self, feed_urls: List[str]) -> None:
         self._urls = feed_urls
 
-    # ── публичный API ─────────────────────────────────────────────────────────
-
     async def fetch_all(self) -> List[Article]:
-        """Обходит все ленты параллельно и возвращает объединённый список статей."""
         tasks = [self._fetch_one(url) for url in self._urls]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -100,16 +76,11 @@ class NewsParser:
         logger.info("Всего получено %d статей из %d лент.", len(articles), len(self._urls))
         return articles
 
-    # ── внутренние методы ─────────────────────────────────────────────────────
-
     async def _fetch_one(self, url: str) -> List[Article]:
-        """Загружает и разбирает одну RSS-ленту (в потоке-пуле)."""
         loop = asyncio.get_running_loop()
-        # feedparser — синхронный, запускаем в executor
         feed = await loop.run_in_executor(None, feedparser.parse, url)
 
         if feed.bozo and not feed.entries:
-            # bozo=True означает ошибку разбора; если записей нет — пропускаем
             raise RuntimeError(
                 f"feedparser не смог разобрать ленту ({feed.bozo_exception})"
             )

@@ -1,7 +1,3 @@
-"""
-Конфигурация приложения.
-Все чувствительные параметры читаются из переменных окружения или .env-файла.
-"""
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 

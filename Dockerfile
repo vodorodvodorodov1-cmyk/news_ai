@@ -1,6 +1,5 @@
 FROM python:3.11-slim
 
-# Системные зависимости для lxml / chromadb
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc g++ libxml2-dev libxslt-dev \
     && rm -rf /var/lib/apt/lists/*

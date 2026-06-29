@@ -1,14 +1,3 @@
-"""
-Telegram-обработчики (aiogram 3.x).
-
-Команды:
-  /start  — приветствие
-  /update — принудительное обновление базы
-
-Текстовые сообщения:
-  Любой текст воспринимается как поисковый запрос →
-  возвращает 5 наиболее релевантных новостей.
-"""
 from __future__ import annotations
 
 import logging
@@ -30,24 +19,20 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _format_results(pairs) -> str:
-    """Собирает итоговое сообщение из списка (Article, score)."""
     if not pairs:
-        return "😔 По вашему запросу ничего не найдено. Попробуйте другую формулировку."
+        return " По вашему запросу ничего не найдено. Попробуйте другую формулировку."
 
     lines = ["🔍 <b>Результаты поиска:</b>\n"]
     for i, (article, score) in enumerate(pairs, start=1):
-        # Превью описания
         desc = article.description
         if len(desc) > settings.MAX_DESCRIPTION_LEN:
             desc = desc[: settings.MAX_DESCRIPTION_LEN].rsplit(" ", 1)[0] + "…"
 
-        # Дата
         pub = article.published_at
         if pub.tzinfo is None:
             pub = pub.replace(tzinfo=timezone.utc)
         date_str = pub.strftime("%d.%m.%Y %H:%M")
 
-        # Источник
         source_tag = f"  <i>{article.source}</i>" if article.source else ""
 
         lines.append(
@@ -59,15 +44,9 @@ def _format_results(pairs) -> str:
 
     return "\n\n".join(lines)
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Роутер и обработчики
-# ─────────────────────────────────────────────────────────────────────────────
-
 def register_handlers(dp: Dispatcher, parser: NewsParser, store: VectorStore) -> None:
     router = Router()
 
-    # ── /start ────────────────────────────────────────────────────────────────
     @router.message(Command("start"))
     async def cmd_start(message: Message) -> None:
         total = await get_total_count()
@@ -85,7 +64,6 @@ def register_handlers(dp: Dispatcher, parser: NewsParser, store: VectorStore) ->
         )
         await message.answer(text)
 
-    # ── /update ───────────────────────────────────────────────────────────────
     @router.message(Command("update"))
     async def cmd_update(message: Message) -> None:
         await message.answer("⏳ Запускаю обновление новостей, подождите…")
@@ -105,7 +83,6 @@ def register_handlers(dp: Dispatcher, parser: NewsParser, store: VectorStore) ->
                 f"Подробности: <code>{exc}</code>"
             )
 
-    # ── Поиск по тексту ───────────────────────────────────────────────────────
     @router.message(F.text)
     async def handle_search(message: Message) -> None:
         query = message.text.strip()

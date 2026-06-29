@@ -1,6 +1,3 @@
-"""
-Точка входа — запускает бота и планировщик фоновых задач.
-"""
 import asyncio
 import logging
 
@@ -23,7 +20,6 @@ logger = logging.getLogger(__name__)
 
 
 async def scheduled_update(parser: NewsParser, store: VectorStore) -> None:
-    """Задача планировщика: парсинг + индексация каждые N минут."""
     logger.info("Плановое обновление новостей…")
     try:
         articles = await parser.fetch_all()
@@ -34,14 +30,11 @@ async def scheduled_update(parser: NewsParser, store: VectorStore) -> None:
 
 
 async def main() -> None:
-    # ── инициализация БД ──────────────────────────────────────────────────────
     await init_db()
 
-    # ── компоненты ────────────────────────────────────────────────────────────
     store = VectorStore()
     parser = NewsParser(settings.RSS_FEEDS)
 
-    # ── первый запуск парсинга ────────────────────────────────────────────────
     logger.info("Первоначальное наполнение базы новостей…")
     try:
         articles = await parser.fetch_all()
@@ -50,7 +43,6 @@ async def main() -> None:
     except Exception as exc:
         logger.error("Первоначальный парсинг завершился с ошибкой: %s", exc)
 
-    # ── планировщик ───────────────────────────────────────────────────────────
     scheduler = AsyncIOScheduler(timezone="Europe/Moscow")
     scheduler.add_job(
         scheduled_update,
@@ -60,7 +52,6 @@ async def main() -> None:
     )
     scheduler.start()
 
-    # ── бот ───────────────────────────────────────────────────────────────────
     bot = Bot(
         token=settings.BOT_TOKEN,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
